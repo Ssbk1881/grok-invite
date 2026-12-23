@@ -1,0 +1,26 @@
+name: Restore og-image.png
+on:
+  push:
+    branches: [main]
+    paths:
+      - "og-image.b64"
+      - ".github/workflows/restore-og-image.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode PNG and verify
+        run: |
+          base64 -d og-image.b64 > og-image.png
+          echo "e3e1257b7dea8d9e2795e2780a47ab7063ad722962a9e2fbdfeb1cf6b1b1d308  og-image.png" | sha256sum -c -
+          python3 -c "from PIL import Image; im=Image.open('og-image.png'); im.load(); assert im.size==(1200,630), im.size; print(im.format, im.size)"
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add og-image.png
+          if git diff --cached --quiet; then echo "unchanged"; else git commit -m "Restore valid og-image.png from base64"; git push; fi

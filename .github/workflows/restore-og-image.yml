@@ -15,9 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Decode PNG and verify
         run: |
+          set -x
           base64 -d og-image.b64 > og-image.png
+          ls -l og-image.png
           echo "e3e1257b7dea8d9e2795e2780a47ab7063ad722962a9e2fbdfeb1cf6b1b1d308  og-image.png" | sha256sum -c -
-          python3 -c "from PIL import Image; im=Image.open('og-image.png'); im.load(); assert im.size==(1200,630), im.size; print(im.format, im.size)"
+          python3 -c "import struct; d=open('og-image.png','rb').read(); assert d[:8]==b'\x89PNG\r\n\x1a\n'; w,h=struct.unpack('>II', d[16:24]); print(w,h); assert (w,h)==(1200,630)"
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
